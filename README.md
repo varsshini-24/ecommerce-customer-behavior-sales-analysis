@@ -1,6 +1,6 @@
 # E-Commerce Customer Behavior & Sales Analysis
 
-An end-to-end **Data Analytics Portfolio Project** built on the **UCI Online Retail Dataset** (`541,909` raw transactions, **£10.64M** gross valid sales across **38 countries**, Dec 2010 – Dec 2011).
+An end-to-end **Data Analytics Portfolio Project** built on the **UCI Online Retail Dataset** (`541,909` raw transaction lines, **£10.64M** gross valid sales across **38 countries**, Dec 2010 – Dec 2011).
 
 This project demonstrates a complete analytics lifecycle across **Python**, **MySQL**, **Microsoft Excel**, and **Power BI**, featuring **two intentionally distinct dashboard visual identities**:
 - **Excel Dashboard — Teal & Mint Theme** (`#125B5C`, `#087F80`, `#62B5AE`, `#E6F2EF`)
@@ -12,12 +12,12 @@ This project demonstrates a complete analytics lifecycle across **Python**, **My
 
 ```mermaid
 flowchart LR
-    A["Raw Dataset<br/>Online Retail.xlsx<br/>(541,909 rows)"] --> B["Python ETL<br/>src/data_cleaning.py"]
+    A["Raw Dataset<br/>Online Retail.xlsx<br/>(541,909 transaction lines)"] --> B["Python ETL<br/>src/data_cleaning.py"]
     B --> C["Processed CSVs<br/>cleaned_sales (524,878)<br/>customer_tx (392,692)<br/>returns (10,587)<br/>invalid (1,176)"]
     C --> D["Python EDA & RFM<br/>src/eda.py<br/>10 PNG Charts + rfm_customers.csv"]
-    C --> E["MySQL 8.0<br/>ecommerce_analytics<br/>basic / advanced / rfm SQL"]
+    C --> E["MySQL 8.0<br/>ecommerce_analytics<br/>basic / advanced / rfm SQL<br/>+ final_validation.sql"]
     C --> F["Microsoft Excel<br/>Power Query + Data Model + DAX<br/>Teal & Mint Dashboard"]
-    C --> G["Power BI (PBIP / TMDL)<br/>Star Schema + 18 DAX Measures<br/>Burgundy & Ivory (4 Pages)"]
+    C --> G["Power BI (PBIX / PBIP / TMDL)<br/>Star Schema + 21 DAX Measures<br/>Burgundy & Ivory (4 Pages)"]
 ```
 
 ---
@@ -26,14 +26,16 @@ flowchart LR
 
 | KPI | Verified Value | Notes |
 | --- | ---: | --- |
-| **Gross Sales Revenue** | **£10,642,110.80** | `524,878` valid sales lines (excludes `-£893.98K` returns) |
+| **Gross Sales Revenue** | **£10,642,110.80** | `524,878` valid sales lines (excludes `10,587` cancellation & negative-quantity rows totaling `-£893,979.73`) |
 | **Total Orders** | **19,960** | Distinct `InvoiceNo` |
-| **Known Customers** | **4,338** | Excludes `132,186` guest/NULL rows (`£1,754,901.91` / `16.49%`) |
+| **Known Customers** | **4,338** | Excludes `132,186` rows with missing `CustomerID` (`£1,754,901.91` / `16.49%`) |
 | **Distinct Product Codes** | **3,812** *(normalized)* / **3,922** *(raw)* | `110` case-variant pairs (`UPPER(TRIM(StockCode))` standard across SQL/Excel/PBI) |
 | **Total Quantity Sold** | **5,572,420** | Total units across valid sales |
 | **Average Order Value (AOV)** | **£533.17** | Gross Sales Revenue ÷ Total Orders |
 | **Total Countries** | **38** | UK = `84.59%` (`£9,001,744.09`) |
 | **Repeat Customer Rate** | **65.58%** | `2,845` repeat vs `1,493` one-time known customers |
+
+*Validation note:* All eight live MySQL KPI checks above (`Sales_Lines`, `Gross_Revenue`, `Total_Orders`, `Known_Customers`, `Normalized_SKUs`, `Total_Quantity`, `Average_Order_Value`, `Total_Countries`) passed in [`final_validation.sql`](final_validation.sql). Individual analysis scripts (`sql/basic_analysis.sql`, `sql/advanced_analysis.sql`, `sql/rfm_analysis.sql`) were not independently re-executed during the final audit.
 
 ---
 
@@ -50,7 +52,9 @@ A UK-based online retailer selling gifts and homeware (heavily B2B/wholesale) ne
 
 ## Dataset Source & Attribution
 
-- **Source:** UCI Machine Learning Repository — *Online Retail Dataset* (`data/Online Retail.xlsx`)
+- **Source:** [UCI Machine Learning Repository — Online Retail Dataset (ID: 352)](https://archive.ics.uci.edu/dataset/352/online+retail) (`data/Online Retail.xlsx`)
+- **DOI:** [`10.24432/C5BW33`](https://doi.org/10.24432/C5BW33)
+- **License:** Creative Commons Attribution 4.0 International (**CC BY 4.0**)
 - **Period:** December 1, 2010 – December 9, 2011 *(note: Dec 2011 is a partial month)*
 - **Citation:** Chen, D., Sain, S. L., & Guo, K. (2012). *Data mining for the online retail industry: A case study of RFM model-based customer segmentation using data mining.* Journal of Database Marketing & Customer Strategy Management.
 
@@ -61,7 +65,7 @@ A UK-based online retailer selling gifts and homeware (heavily B2B/wholesale) ne
 - **Data Engineering & EDA:** Python 3.12, Pandas, NumPy, Matplotlib, Seaborn, OpenPyXL
 - **Relational Database & SQL:** MySQL 8.0, `mysql-connector-python`, SQLAlchemy (CTEs, Window Functions, `DENSE_RANK`, `LAG`, Views)
 - **Spreadsheets & BI:** Microsoft Excel (Power Query, Data Model, DAX, PivotTables, Synchronized Slicers, `pywin32` COM automation)
-- **Interactive BI:** Power BI Desktop (`PBIP` / `TMDL` Star Schema, 18 DAX Measures, custom Burgundy & Ivory theme JSON)
+- **Interactive BI:** Power BI Desktop (`PBIX` / `PBIP` / `TMDL` Star Schema, 21 DAX Measures, custom Burgundy & Ivory theme JSON)
 - **Version Control & Docs:** Git / GitHub, Markdown, Mermaid
 
 ---
@@ -75,7 +79,7 @@ Ecommerce-Analytics/
 │   └── processed/
 │       ├── cleaned_sales.csv               (524,878 valid sales — ignored in Git)
 │       ├── customer_transactions.csv       (392,692 known-customer rows — ignored in Git)
-│       ├── returns.csv                     (10,587 cancellations & negative qty)
+│       ├── returns.csv                     (10,587 cancellations & negative-qty rows; may include inventory adjustments)
 │       ├── invalid_transactions.csv        (1,176 invalid records)
 │       └── rfm_customers.csv               (4,338 scored customers)
 ├── src/
@@ -111,7 +115,7 @@ Ecommerce-Analytics/
 │   ├── linkedin_showcase.md
 │   ├── resume_content.md
 │   └── interview_preparation.md
-├── final_validation.sql                    (8-KPI live MySQL check — all passed)
+├── final_validation.sql                    (8-KPI live MySQL check — all 8 passed)
 ├── README.md
 ├── requirements.txt
 ├── .gitignore
@@ -158,12 +162,12 @@ See [`powerbi/README_POWERBI.md`](powerbi/README_POWERBI.md) for data-model note
 
 ## Key Business Insights
 
-1. **Seasonal Q4 Surge:** **November 2011** peaked at **£1,503,866.78** (`2.88×` February's trough of `£522,545.56`). Sep–Nov captured **34.87%** of total gross sales.
+1. **September–November Revenue Surge:** **November 2011** peaked at **£1,503,866.78** (`2.88×` February's trough of `£522,545.56`). Sep–Nov captured **34.87%** of total gross sales (note: September falls in Q3, not Q4).
 2. **UK Market Concentration:** The **United Kingdom** generated **£9,001,744.09 (84.59%)**, while the Netherlands (`£285.4K`), EIRE (`£283.1K`), Germany (`£228.7K`), and France (`£209.6K`) lead international demand.
 3. **Pareto Customer Value:** **Champions (`911` customers, `21.0%`) generated `£5.68M` (`63.87%` of known-customer spend)**; `274` High-Value accounts (`≥ £5,000`) drove `53.91%`.
 4. **Actionable Win-Back Pool:** **At Risk Customers (`210` accounts, ~`130` days inactive)** represent `£387K` in historical spend.
 5. **B2B Shopping Cadence:** **Thursday** (`4,246` orders) and **12:00** (`3,220` orders) are peak windows; **77.77%** of orders occur between `10:00` and `15:00`, with **zero Saturday orders**.
-6. **Product Leaders (regex-filtered):** `REGENCY CAKESTAND 3 TIER` leads revenue (`£174,156.54`); `PAPER CRAFT , LITTLE BIRDIE` leads volume (`80,995` units).
+6. **Product Leaders (regex-filtered):** Under Python's **description-based** grouping, `REGENCY CAKESTAND 3 TIER` leads revenue (`£174,156.54`) and `PAPER CRAFT , LITTLE BIRDIE` leads volume (`80,995` units). Under Power BI's **normalized SKU-based** grouping (`StockCodeNorm`), renamed SKUs merge (e.g., SKU `22197` combines `SMALL POPCORN HOLDER` + `POPCORN HOLDER` = `56,898` units, #3 overall by quantity).
 
 ### RFM Customer Segmentation (Reference Date: `2011-12-10`)
 
@@ -196,7 +200,7 @@ See [`powerbi/README_POWERBI.md`](powerbi/README_POWERBI.md) for data-model note
 4. **MySQL Analysis & Validation:**
    - Configure local credentials (see `.env.example`; never commit real passwords).
    - Run `python src/mysql_connection.py` and `python src/import_sales.py`.
-   - Execute `sql/basic_analysis.sql`, `sql/advanced_analysis.sql`, `sql/rfm_analysis.sql`, and `final_validation.sql` (all 8 KPIs verified passing).
+   - Run `final_validation.sql` to verify all 8 core KPI checks against the live `ecommerce_analytics` database (all 8 passed). Individual analysis scripts (`sql/basic_analysis.sql`, `sql/advanced_analysis.sql`, `sql/rfm_analysis.sql`) were not independently re-executed during the final audit.
 5. **Excel & Power BI:** Open [`reports/Ecommerce_Analysis.xlsx`](reports/Ecommerce_Analysis.xlsx) or [`powerbi/Ecommerce_Analytics.pbix`](powerbi/Ecommerce_Analytics.pbix) (or [`powerbi/Ecommerce_Analytics.pbip`](powerbi/Ecommerce_Analytics.pbip) for source-controlled PBIP editing). If refreshing locally, ensure `data/processed/cleaned_sales.csv` and `rfm_customers.csv` exist first.
 
 ---
@@ -214,7 +218,9 @@ See [`powerbi/README_POWERBI.md`](powerbi/README_POWERBI.md) for data-model note
 
 ## Limitations & Future Improvements
 
-- Revenue reflects **gross valid sales**, not net revenue; no cost/margin/profit data exists.
-- `25.18%` of valid lines (`£1.75M`) lack a `CustomerID` and are excluded from RFM.
-- December 2011 ends on December 9, affecting monthly trend comparisons.
+- **Gross vs. Net Revenue & Returns Scope:** Revenue represents **gross valid sales**, not net revenue; no cost/margin/profit data exists. `data/processed/returns.csv` (`10,587` rows, `-£893,979.73`) includes cancelled invoices (`C*`) and negative-quantity records, which may include non-customer inventory adjustments.
+- **Missing `CustomerID`:** `132,186` valid sales lines (`25.18%`, `£1,754,901.91` / `16.49%` of revenue) have missing `CustomerID` values and are excluded from customer-level analysis and RFM. Missing IDs do not necessarily represent guest checkouts.
+- **Exact Duplicate Removal Assumption:** `5,268` exact duplicate rows were removed via `df.drop_duplicates()`. Because the dataset has no line-item surrogate ID, this may inadvertently remove legitimate identical transaction lines recorded within the same minute on the same invoice.
+- **Product Rankings & SKU Normalization:** Description-based grouping (Python/SQL/Excel) can split renamed SKUs (e.g., `22197` split across `SMALL POPCORN HOLDER` and `POPCORN HOLDER`), whereas Power BI's normalized SKU grouping (`StockCodeNorm`) merges them (`56,898` units). Similarly, `110` case-variant `StockCode` pairs yield `3,922` raw case-sensitive codes in Python vs `3,812` normalized SKUs in SQL, Excel, and Power BI.
+- **Partial Month:** December 2011 ends on December 9, affecting monthly trend comparisons.
 - **Future work:** Net revenue matching of cancellations, dynamic cohort retention curves, market-basket analysis, upstream `StockCode` case normalization, and scheduled pipeline refreshes.
