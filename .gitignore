@@ -1,0 +1,51 @@
+# Virtual Environment
+.venv/
+venv/
+env/
+
+# Environment & Secrets
+.env
+*.env.local
+*credentials*
+*secret*
+config_local.*
+
+# Python Cache & Build Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.ipynb_checkpoints/
+
+# Backups & Temporary Files
+backups/
+*.bak
+*.tmp
+~$*.xlsx
+~$*.xlsm
+*.log
+
+# Raw & Large Processed Datasets (reproduce from UCI Online Retail Dataset)
+# Remove these lines only if datasets are below GitHub limits and licensing permits
+data/Online Retail.xlsx
+data/processed/cleaned_sales.csv
+data/processed/customer_transactions.csv
+
+# Root-level original duplicates / scratch workbook
+Book1.xlsx
+
+# Duplicate PBIP copy inside reports/ (powerbi/ is the canonical Power BI folder)
+reports/Ecommerce_Analytics.pbip
+reports/Ecommerce_Analytics.Report/
+reports/Ecommerce_Analytics.SemanticModel/
+
+# Power BI Local Cache / Temp Files (matches both powerbi/ and reports/ PBIP copies)
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+**/.pbi/editorSettings.json
+*.pbit.tmp
+
+# OS Metadata
+.DS_Store
+Thumbs.db
+desktop.ini

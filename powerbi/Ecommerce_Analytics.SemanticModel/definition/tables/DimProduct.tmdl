@@ -1,0 +1,51 @@
+table DimProduct
+	lineageTag: 453984f9-f3a2-544d-a271-f10c0da57b83
+
+	column StockCodeNorm
+		dataType: string
+		isKey
+		lineageTag: b755c3da-06f1-5f93-bf7b-4482de4c31b3
+		summarizeBy: none
+		sourceColumn: StockCodeNorm
+
+	column ProductName
+		dataType: string
+		lineageTag: 0256a8cb-7da5-5ee5-ba7d-fe4aa844978e
+		summarizeBy: none
+		sourceColumn: ProductName
+
+	column IsStandardProduct
+		dataType: boolean
+		lineageTag: c6b47ae1-fb34-5dfc-a0e9-e8b80598ef35
+		summarizeBy: none
+		sourceColumn: IsStandardProduct
+
+	column ProductType
+		dataType: string
+		lineageTag: 2c57edee-4d10-5c21-a934-71be92b24c8d
+		summarizeBy: none
+		sourceColumn: ProductType
+
+	partition DimProduct = m
+		mode: import
+		source =
+				let
+				    Source = FactSales,
+				    Selected = Table.SelectColumns(Source, {"StockCodeNorm", "Description"}),
+				    DescCounts = Table.Group(Selected, {"StockCodeNorm", "Description"}, {{"LineCount", each Table.RowCount(_), Int64.Type}}),
+				    Sorted = Table.Sort(DescCounts, {{"StockCodeNorm", Order.Ascending}, {"LineCount", Order.Descending}, {"Description", Order.Ascending}}),
+				    Grouped = Table.Group(Sorted, {"StockCodeNorm"}, {{"ProductName", each List.First([Description]), type text}}),
+				    CheckStd = (code as text) as logical =>
+				        let
+				            len = Text.Length(code),
+				            first5 = if len >= 5 then Text.Start(code, 5) else "",
+				            rest = if len > 5 then Text.Range(code, 5) else "",
+				            digitsOk = len >= 5 and Text.Select(first5, {"0".."9"}) = first5,
+				            restOk = Text.Select(rest, {"A".."Z", "a".."z"}) = rest
+				        in
+				            digitsOk and restOk,
+				    AddedFlag = Table.AddColumn(Grouped, "IsStandardProduct", each CheckStd([StockCodeNorm]), type logical),
+				    AddedType = Table.AddColumn(AddedFlag, "ProductType", each if [IsStandardProduct] then "Product" else "Special Code", type text)
+				in
+				    AddedType
+

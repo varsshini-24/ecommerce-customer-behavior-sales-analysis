@@ -1,0 +1,20 @@
+relationship 2e171457-72a5-5352-a971-edc49676586a
+	fromColumn: FactSales.DateKey
+	toColumn: DimDate.Date
+
+relationship 2a3a023e-b13a-53f3-8c94-88f6aac46a08
+	fromColumn: FactSales.DayOfWeekNum
+	toColumn: DimWeekday.DayOfWeekNum
+
+relationship c4fd3fbf-eb98-5ac2-9254-b3748cf6fde9
+	fromColumn: FactSales.StockCodeNorm
+	toColumn: DimProduct.StockCodeNorm
+
+relationship 7c9944c2-0ef7-5077-89dd-9b6b659f48b3
+	fromColumn: FactSales.CustomerID
+	toColumn: DimCustomer.CustomerID
+
+relationship 1d001e57-fabc-506c-b21e-8eecd8164bd8
+	fromColumn: FactSales.Country
+	toColumn: DimCountry.Country
+

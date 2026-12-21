@@ -1,0 +1,108 @@
+table DimCustomer
+	lineageTag: dec46dde-e6df-5ee1-8354-eaa09a6714d0
+
+	column CustomerID
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: e368cf06-2c0d-5b7a-bdfa-b01af90abce1
+		summarizeBy: none
+		sourceColumn: CustomerID
+
+	column Recency
+		dataType: int64
+		formatString: #,0
+		lineageTag: c53ab701-6c72-5f50-b7af-59da198d8fef
+		summarizeBy: average
+		sourceColumn: Recency
+
+	column Frequency
+		dataType: int64
+		formatString: #,0
+		lineageTag: 6545e1c8-e0ec-53b8-ae29-af49cf7075c8
+		summarizeBy: average
+		sourceColumn: Frequency
+
+	column Monetary
+		dataType: double
+		formatString: "£"#,0.00
+		lineageTag: 7efdf9ed-35d2-5479-835f-0e383494d339
+		summarizeBy: sum
+		sourceColumn: Monetary
+
+	column R_Score
+		dataType: int64
+		formatString: 0
+		lineageTag: a99fb562-cb79-53ca-bea7-4fbab4183187
+		summarizeBy: none
+		sourceColumn: R_Score
+
+	column F_Score
+		dataType: int64
+		formatString: 0
+		lineageTag: c0c7fdd3-49e7-52cc-bd2a-b55662677e6b
+		summarizeBy: none
+		sourceColumn: F_Score
+
+	column M_Score
+		dataType: int64
+		formatString: 0
+		lineageTag: f5815db8-b5d0-57bd-9d4d-93af5ed5107d
+		summarizeBy: none
+		sourceColumn: M_Score
+
+	column RFM_Score
+		dataType: string
+		lineageTag: b0fb0a4f-854f-52d0-a9ea-2d4e7eb78b8c
+		summarizeBy: none
+		sourceColumn: RFM_Score
+
+	column Segment
+		dataType: string
+		lineageTag: 4b0088b9-ade8-511e-891a-a025cb1731c6
+		summarizeBy: none
+		sourceColumn: Segment
+
+	column SpendTier
+		dataType: string
+		lineageTag: 477a8e1a-f86f-5585-9bc0-99b9a2dac438
+		summarizeBy: none
+		sourceColumn: SpendTier
+		sortByColumn: SpendTierOrder
+
+	column SpendTierOrder
+		dataType: int64
+		formatString: 0
+		lineageTag: 64e3340f-697b-5d95-9e03-8bf100a38e79
+		summarizeBy: none
+		sourceColumn: SpendTierOrder
+
+	column PurchaseType
+		dataType: string
+		lineageTag: efe2951c-063b-5197-b152-995604c2b6f4
+		summarizeBy: none
+		sourceColumn: PurchaseType
+
+	partition DimCustomer = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("D:\Ecommerce-Analytics\data\processed\rfm_customers.csv"),[Delimiter=",", Columns=9, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted,{
+				        {"CustomerID", Int64.Type},
+				        {"Recency", Int64.Type},
+				        {"Frequency", Int64.Type},
+				        {"Monetary", type number},
+				        {"R_Score", Int64.Type},
+				        {"F_Score", Int64.Type},
+				        {"M_Score", Int64.Type},
+				        {"RFM_Score", type text},
+				        {"Segment", type text}
+				    }, "en-US"),
+				    AddedTier = Table.AddColumn(Typed, "SpendTier", each if [Monetary] >= 5000 then "High Value (£5k+)" else if [Monetary] >= 1000 then "Medium Value (£1k-£5k)" else "Low Value (<£1k)", type text),
+				    AddedTierOrd = Table.AddColumn(AddedTier, "SpendTierOrder", each if [Monetary] >= 5000 then 3 else if [Monetary] >= 1000 then 2 else 1, Int64.Type),
+				    AddedPType = Table.AddColumn(AddedTierOrd, "PurchaseType", each if [Frequency] > 1 then "Repeat Customers" else "One-Time Customers", type text)
+				in
+				    AddedPType
+

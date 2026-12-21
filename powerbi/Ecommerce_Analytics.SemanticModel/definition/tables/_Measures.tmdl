@@ -1,0 +1,151 @@
+table _Measures
+	lineageTag: bc973c51-b99d-52ac-9e9d-598731284b40
+
+	measure 'Gross Sales Revenue' = SUM(FactSales[TotalAmount])
+		formatString: "£"#,0.00
+		displayFolder: 01 Core KPIs
+		lineageTag: 475ca82a-e9f8-54a8-b4d8-fd7c0f776175
+
+	measure 'Total Orders' = DISTINCTCOUNT(FactSales[InvoiceNo])
+		formatString: #,0
+		displayFolder: 01 Core KPIs
+		lineageTag: 4aeb4b41-3939-5cf6-a55a-465bdd6e6353
+
+	measure 'Total Orders (Inc Zero)' = COALESCE([Total Orders], 0)
+		formatString: #,0
+		displayFolder: 01 Core KPIs
+		lineageTag: 12df6a71-0875-5ea5-b9c8-80f2c81bb36c
+
+	measure 'Known Customers' = CALCULATE(DISTINCTCOUNT(FactSales[CustomerID]), NOT(ISBLANK(FactSales[CustomerID])))
+		formatString: #,0
+		displayFolder: 01 Core KPIs
+		lineageTag: 471a1c39-286f-57ea-a737-7e4dd5f268ab
+
+	measure 'Distinct Product Codes' = DISTINCTCOUNT(FactSales[StockCodeNorm])
+		formatString: #,0
+		displayFolder: 01 Core KPIs
+		lineageTag: f9e21318-dff7-5295-8cfb-576cd034ee8b
+
+	measure 'Total Quantity Sold' = SUM(FactSales[Quantity])
+		formatString: #,0
+		displayFolder: 01 Core KPIs
+		lineageTag: 43536998-0479-5bbd-b4e3-7da360be582c
+
+	measure 'Average Order Value' = DIVIDE([Gross Sales Revenue], [Total Orders], 0)
+		formatString: "£"#,0.00
+		displayFolder: 01 Core KPIs
+		lineageTag: 984fcd23-9ffc-56c8-b509-58d581bf546b
+
+	measure 'Total Countries' = DISTINCTCOUNT(FactSales[Country])
+		formatString: #,0
+		displayFolder: 01 Core KPIs
+		lineageTag: 6e90090d-8044-5b50-81e4-c9a1f392749c
+
+	measure 'Total Sales Lines' = COUNTROWS(FactSales)
+		formatString: #,0
+		displayFolder: 01 Core KPIs
+		lineageTag: fac6fe06-2e19-5077-a9a6-7bfa04eeeaa7
+
+	measure 'Known Customer Revenue' = CALCULATE([Gross Sales Revenue], KEEPFILTERS(NOT(ISBLANK(FactSales[CustomerID]))))
+		formatString: "£"#,0.00
+		displayFolder: 02 Customer Behavior
+		lineageTag: 4cc329c5-bdca-5d93-a487-e859b1bc68f0
+
+	measure 'Customer Revenue Contribution' = DIVIDE([Known Customer Revenue], [Gross Sales Revenue], 0)
+		formatString: 0.00%
+		displayFolder: 02 Customer Behavior
+		lineageTag: cf776b70-b275-5a23-a01b-eb2da3b4616e
+
+	measure 'Repeat Customers' =
+			VAR CustOrders =
+			    FILTER(
+			        ADDCOLUMNS(
+			            CALCULATETABLE(VALUES(FactSales[CustomerID]), NOT(ISBLANK(FactSales[CustomerID]))),
+			            "@OrderCount", [Total Orders]
+			        ),
+			        [@OrderCount] > 1
+			    )
+			RETURN
+			    COUNTROWS(CustOrders)
+		formatString: #,0
+		displayFolder: 02 Customer Behavior
+		lineageTag: d0ee1496-4de4-57a6-880b-a057a5678ef6
+
+	measure 'One-Time Customers' =
+			VAR CustOrders =
+			    FILTER(
+			        ADDCOLUMNS(
+			            CALCULATETABLE(VALUES(FactSales[CustomerID]), NOT(ISBLANK(FactSales[CustomerID]))),
+			            "@OrderCount", [Total Orders]
+			        ),
+			        [@OrderCount] = 1
+			    )
+			RETURN
+			    COUNTROWS(CustOrders)
+		formatString: #,0
+		displayFolder: 02 Customer Behavior
+		lineageTag: 1a2327f3-08ba-5e98-b106-28e2befdeedb
+
+	measure 'Repeat Customer Rate' = DIVIDE([Repeat Customers], [Known Customers], 0)
+		formatString: 0.00%
+		displayFolder: 02 Customer Behavior
+		lineageTag: 46d8467d-a416-519d-905f-ca04881f0e78
+
+	measure 'RFM Segment Customer Count' = CALCULATE(DISTINCTCOUNT(DimCustomer[CustomerID]), NOT(ISBLANK(DimCustomer[CustomerID])))
+		formatString: #,0
+		displayFolder: 03 RFM Segmentation (Static Historical)
+		lineageTag: d265a4be-7f5a-5295-be2f-7603a24e59a9
+
+	measure 'Monthly Revenue' =
+			CALCULATE(
+			    [Gross Sales Revenue],
+			    ALLEXCEPT(DimDate, DimDate[Year], DimDate[Month], DimDate[MonthName], DimDate[YearMonth], DimDate[YearMonthLabel], DimDate[YearMonthSort])
+			)
+		formatString: "£"#,0.00
+		displayFolder: 04 Time Intelligence
+		lineageTag: 3ecf70c2-4f64-59d6-86a4-0f13317c34fe
+
+	measure 'MoM Revenue Growth' =
+			VAR CurrentRev = [Gross Sales Revenue]
+			VAR PrevRev = CALCULATE([Gross Sales Revenue], DATEADD(DimDate[Date], -1, MONTH))
+			RETURN
+			    IF(NOT(ISBLANK(PrevRev)) && PrevRev > 0, DIVIDE(CurrentRev - PrevRev, PrevRev))
+		formatString: 0.0%
+		displayFolder: 04 Time Intelligence
+		lineageTag: 2cc5067b-0f51-5c9d-9272-b279d6629283
+
+	measure 'Product Revenue (Standard)' = CALCULATE([Gross Sales Revenue], DimProduct[IsStandardProduct] = TRUE())
+		formatString: "£"#,0.00
+		displayFolder: 05 Product & Market
+		lineageTag: b486c566-47a0-5b4f-aa19-b5bb569a7b9a
+
+	measure 'Product Quantity (Standard)' = CALCULATE([Total Quantity Sold], DimProduct[IsStandardProduct] = TRUE())
+		formatString: #,0
+		displayFolder: 05 Product & Market
+		lineageTag: ad7dfba6-512f-5c95-a5d0-980825242691
+
+	measure 'Peak Shopping Day' =
+			VAR TopTbl = TOPN(1, ALLSELECTED(DimWeekday[DayOfWeek]), [Total Orders], DESC)
+			RETURN
+			    IF(COUNTROWS(TopTbl) > 0, CONCATENATEX(TopTbl, DimWeekday[DayOfWeek], ", "), "—")
+		displayFolder: 06 Shopping Behavior
+		lineageTag: a225554e-cc21-585f-9351-ec0d9fcbb044
+
+	measure 'Peak Shopping Hour' =
+			VAR TopTbl = TOPN(1, ALLSELECTED(FactSales[HourLabel]), [Total Orders], DESC)
+			RETURN
+			    IF(COUNTROWS(TopTbl) > 0, CONCATENATEX(TopTbl, FactSales[HourLabel], ", "), "—")
+		displayFolder: 06 Shopping Behavior
+		lineageTag: 9d6aef83-9740-5678-8252-9bd938c3a6f8
+
+	column Placeholder
+		dataType: int64
+		isHidden
+		lineageTag: 14e3d061-1729-540f-ae02-fa51684a1e74
+		summarizeBy: none
+		sourceColumn: [Value]
+
+	partition _Measures = calculated
+		mode: import
+		source = {1}
+

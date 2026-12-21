@@ -1,0 +1,28 @@
+table DimCountry
+	lineageTag: 5664ce07-8774-5d82-ae51-d1f5cb7279e5
+
+	column Country
+		dataType: string
+		isKey
+		lineageTag: 9978f898-f405-5e1c-b60f-c88a9a091c86
+		dataCategory: Country
+		summarizeBy: none
+		sourceColumn: Country
+
+	column MarketRegion
+		dataType: string
+		lineageTag: 190d5694-e14a-5f4e-b7f2-9d67abbb6e06
+		summarizeBy: none
+		sourceColumn: MarketRegion
+
+	partition DimCountry = m
+		mode: import
+		source =
+				let
+				    Source = FactSales,
+				    Selected = Table.SelectColumns(Source, {"Country"}),
+				    Distinct = Table.Distinct(Selected),
+				    AddedRegion = Table.AddColumn(Distinct, "MarketRegion", each if [Country] = "United Kingdom" then "United Kingdom" else "International", type text)
+				in
+				    AddedRegion
+

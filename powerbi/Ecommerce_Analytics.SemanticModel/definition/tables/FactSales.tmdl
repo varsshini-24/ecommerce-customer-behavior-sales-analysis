@@ -1,0 +1,146 @@
+table FactSales
+	lineageTag: a47b0261-55cb-5836-b2ee-5b9be752e539
+
+	column InvoiceNo
+		dataType: string
+		lineageTag: e232e066-69a2-5763-88b4-de055d5eb531
+		summarizeBy: none
+		sourceColumn: InvoiceNo
+
+	column StockCode
+		dataType: string
+		lineageTag: d7635cf7-24db-5345-93d9-ce3d0774be6b
+		summarizeBy: none
+		sourceColumn: StockCode
+
+	column StockCodeNorm
+		dataType: string
+		lineageTag: 318d31bd-01c0-5ba8-b8b5-e1bb24aed924
+		summarizeBy: none
+		sourceColumn: StockCodeNorm
+
+	column Description
+		dataType: string
+		lineageTag: 80cc34ac-ed53-5489-bd51-33e51f99408b
+		summarizeBy: none
+		sourceColumn: Description
+
+	column Quantity
+		dataType: int64
+		formatString: #,0
+		lineageTag: a394f3bd-3f88-5ca3-80a7-0322fa9eb133
+		summarizeBy: sum
+		sourceColumn: Quantity
+
+	column InvoiceDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		lineageTag: bfea1c2b-b70f-5e1f-aa22-a28e3e688957
+		summarizeBy: none
+		sourceColumn: InvoiceDate
+
+	column DateKey
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 7babecba-b8a4-5d1f-9649-7ca468df72ee
+		summarizeBy: none
+		sourceColumn: DateKey
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column UnitPrice
+		dataType: double
+		formatString: "£"#,0.00
+		lineageTag: 7273c998-8fac-570a-92e8-5be6f07ade06
+		summarizeBy: average
+		sourceColumn: UnitPrice
+
+	column CustomerID
+		dataType: int64
+		formatString: 0
+		lineageTag: 00260ea0-e384-56a1-a049-af46e63d77c5
+		summarizeBy: none
+		sourceColumn: CustomerID
+
+	column Country
+		dataType: string
+		lineageTag: 5017c3ae-c677-5536-8021-d1cc9363bbf1
+		summarizeBy: none
+		sourceColumn: Country
+
+	column TotalAmount
+		dataType: double
+		formatString: "£"#,0.00
+		lineageTag: cbe5ade1-2694-566e-a8a7-56dde0ddc0d0
+		summarizeBy: sum
+		sourceColumn: TotalAmount
+
+	column Hour
+		dataType: int64
+		formatString: 0
+		lineageTag: eff6b89b-a1d3-5cdb-82c6-56f7cd412241
+		summarizeBy: none
+		sourceColumn: Hour
+
+	column HourLabel
+		dataType: string
+		lineageTag: 7d1de817-e8e9-5cf3-b875-b14116535b9c
+		summarizeBy: none
+		sourceColumn: HourLabel
+		sortByColumn: Hour
+
+	column DayOfWeek
+		dataType: string
+		lineageTag: ab15cb06-4431-5936-92d9-695b5727dfe7
+		summarizeBy: none
+		sourceColumn: DayOfWeek
+		sortByColumn: DayOfWeekNum
+
+	column DayOfWeekNum
+		dataType: int64
+		formatString: 0
+		lineageTag: c602fcd1-bf67-5b5e-af43-60eb7e6a08d7
+		summarizeBy: none
+		sourceColumn: DayOfWeekNum
+
+	column YearMonth
+		dataType: string
+		lineageTag: c40093f9-1988-5d63-90dc-cbf982397c78
+		summarizeBy: none
+		sourceColumn: YearMonth
+
+	partition FactSales = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("D:\Ecommerce-Analytics\data\processed\cleaned_sales.csv"),[Delimiter=",", Columns=17, Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted,{
+				        {"InvoiceNo", type text},
+				        {"StockCode", type text},
+				        {"Description", type text},
+				        {"Quantity", Int64.Type},
+				        {"InvoiceDate", type datetime},
+				        {"UnitPrice", type number},
+				        {"CustomerID", Int64.Type},
+				        {"Country", type text},
+				        {"TotalAmount", type number},
+				        {"Year", Int64.Type},
+				        {"Month", Int64.Type},
+				        {"MonthName", type text},
+				        {"YearMonth", type text},
+				        {"Day", Int64.Type},
+				        {"DayOfWeek", type text},
+				        {"Hour", Int64.Type},
+				        {"Quarter", Int64.Type}
+				    }, "en-US"),
+				    AddedNorm = Table.AddColumn(Typed, "StockCodeNorm", each Text.Upper(Text.Trim([StockCode])), type text),
+				    AddedDateKey = Table.AddColumn(AddedNorm, "DateKey", each DateTime.Date([InvoiceDate]), type date),
+				    AddedHourLabel = Table.AddColumn(AddedDateKey, "HourLabel", each Text.PadStart(Text.From([Hour]), 2, "0") & ":00", type text),
+				    AddedDayNum = Table.AddColumn(AddedHourLabel, "DayOfWeekNum", each Date.DayOfWeek([DateKey], Day.Monday) + 1, Int64.Type),
+				    Kept = Table.SelectColumns(AddedDayNum, {"InvoiceNo","StockCode","StockCodeNorm","Description","Quantity","InvoiceDate","DateKey","UnitPrice","CustomerID","Country","TotalAmount","Hour","HourLabel","DayOfWeek","DayOfWeekNum","YearMonth"})
+				in
+				    Kept
+
+	annotation PBI_ResultType = Table
+

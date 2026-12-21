@@ -1,0 +1,115 @@
+table DimDate
+	lineageTag: e1efca9c-5b27-595c-99bc-132ea1aaf34a
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 07a75693-bb4e-5786-ac6f-c89ab94697f2
+		summarizeBy: none
+		sourceColumn: [Date]
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 8a88b393-95cc-5717-9e4d-2b990d12dc94
+		summarizeBy: none
+		sourceColumn: [Year]
+
+	column Quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: 0b88a3f3-b6db-5f03-ba79-5318cdfcb2cb
+		summarizeBy: none
+		sourceColumn: [Quarter]
+
+	column QuarterLabel
+		dataType: string
+		lineageTag: 44c4ef8e-204f-58bc-bc15-525a59d8d820
+		summarizeBy: none
+		sourceColumn: [QuarterLabel]
+		sortByColumn: YearQuarterSort
+
+	column YearQuarterSort
+		dataType: int64
+		formatString: 0
+		lineageTag: c054382c-5f81-5245-89fc-d47858ff8e88
+		summarizeBy: none
+		sourceColumn: [YearQuarterSort]
+
+	column Month
+		dataType: int64
+		formatString: 0
+		lineageTag: 625e3598-d5bc-5f5f-bb32-6a8e7ed69136
+		summarizeBy: none
+		sourceColumn: [Month]
+
+	column MonthName
+		dataType: string
+		lineageTag: 995ff169-0318-5faf-9b0f-2d3f41946707
+		summarizeBy: none
+		sourceColumn: [MonthName]
+		sortByColumn: Month
+
+	column MonthShort
+		dataType: string
+		lineageTag: 2a7c4a5d-685e-57b3-b4a1-8b09cce4c49b
+		summarizeBy: none
+		sourceColumn: [MonthShort]
+		sortByColumn: Month
+
+	column YearMonth
+		dataType: string
+		lineageTag: 148cfbb6-0ad0-59a8-a665-988ca4a647c2
+		summarizeBy: none
+		sourceColumn: [YearMonth]
+		sortByColumn: YearMonthSort
+
+	column YearMonthLabel
+		dataType: string
+		lineageTag: e0b80970-1f87-5afd-867b-a634ed19943f
+		summarizeBy: none
+		sourceColumn: [YearMonthLabel]
+		sortByColumn: YearMonthSort
+
+	column YearMonthSort
+		dataType: int64
+		formatString: 0
+		lineageTag: 9be54f1a-bdf9-5873-a54e-4d775526d5af
+		summarizeBy: none
+		sourceColumn: [YearMonthSort]
+
+	column DayOfWeek
+		dataType: string
+		lineageTag: 2df41776-a5c6-596a-9461-6d46207e9cf3
+		summarizeBy: none
+		sourceColumn: [DayOfWeek]
+		sortByColumn: DayOfWeekNum
+
+	column DayOfWeekNum
+		dataType: int64
+		formatString: 0
+		lineageTag: cff5cf08-14f4-546d-a650-8b5596ff026d
+		summarizeBy: none
+		sourceColumn: [DayOfWeekNum]
+
+	partition DimDate = calculated
+		mode: import
+		source =
+				ADDCOLUMNS(
+				    CALENDAR(DATE(2010, 12, 1), DATE(2011, 12, 31)),
+				    "Year", YEAR([Date]),
+				    "Quarter", QUARTER([Date]),
+				    "QuarterLabel", "Q" & QUARTER([Date]) & " " & YEAR([Date]),
+				    "YearQuarterSort", YEAR([Date]) * 10 + QUARTER([Date]),
+				    "Month", MONTH([Date]),
+				    "MonthName", FORMAT([Date], "MMMM"),
+				    "MonthShort", FORMAT([Date], "MMM"),
+				    "YearMonth", FORMAT([Date], "yyyy-mm"),
+				    "YearMonthLabel", FORMAT([Date], "MMM yy"),
+				    "YearMonthSort", YEAR([Date]) * 100 + MONTH([Date]),
+				    "DayOfWeek", FORMAT([Date], "dddd"),
+				    "DayOfWeekNum", WEEKDAY([Date], 2)
+				)
+

@@ -1,0 +1,43 @@
+table DimWeekday
+	lineageTag: c23a92b2-f0a4-56e4-a9b8-fb4a6f6b63a3
+
+	column DayOfWeekNum
+		dataType: int64
+		isKey
+		formatString: 0
+		lineageTag: 355a88cc-24ad-54e1-8e4e-3fc6588563e5
+		summarizeBy: none
+		sourceColumn: [DayOfWeekNum]
+
+	column DayOfWeek
+		dataType: string
+		lineageTag: 92625f44-cf1a-5174-a6ef-7d4e64bb6168
+		summarizeBy: none
+		sourceColumn: [DayOfWeek]
+		sortByColumn: DayOfWeekNum
+
+	column DayShort
+		dataType: string
+		lineageTag: 4d92aab8-4cde-5c47-9b41-3b1b5ae846d5
+		summarizeBy: none
+		sourceColumn: [DayShort]
+		sortByColumn: DayOfWeekNum
+
+	partition DimWeekday = calculated
+		mode: import
+		source =
+				DATATABLE(
+				    "DayOfWeekNum", INTEGER,
+				    "DayOfWeek", STRING,
+				    "DayShort", STRING,
+				    {
+				        {1, "Monday", "Mon"},
+				        {2, "Tuesday", "Tue"},
+				        {3, "Wednesday", "Wed"},
+				        {4, "Thursday", "Thu"},
+				        {5, "Friday", "Fri"},
+				        {6, "Saturday", "Sat"},
+				        {7, "Sunday", "Sun"}
+				    }
+				)
+
